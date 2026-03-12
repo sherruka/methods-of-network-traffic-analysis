@@ -1,21 +1,25 @@
 # src/train.py
 """Training loop using PyTorch."""
 
-from typing import Dict, Any
 import time
-
-import numpy as np
-import torch
-from torch import optim
-from torch.utils.data import TensorDataset, DataLoader
-
-from .model import FCNRegressor
-from .utils import compute_metrics, save_predictions
-from .constants import RANDOM_SEED, RESOURCES_DIR, MODEL_NAME_TAG
-from .constants import MLFLOW_TRACKING_URI, MLFLOW_EXPERIMENT_NAME
+from typing import Any, Dict
 
 import mlflow
 import mlflow.pytorch
+import numpy as np
+import torch
+from torch import optim
+from torch.utils.data import DataLoader, TensorDataset
+
+from constants import (
+    MLFLOW_EXPERIMENT_NAME,
+    MLFLOW_TRACKING_URI,
+    MODEL_NAME_TAG,
+    RANDOM_SEED,
+    RESOURCES_DIR,
+)
+from model import FCNRegressor
+from utils import compute_metrics, save_predictions
 
 
 def set_seed(seed: int = RANDOM_SEED) -> None:
@@ -44,19 +48,38 @@ def train_model(
     set_seed()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     input_dim = X_train.shape[1]
-    model = FCNRegressor(input_dim=input_dim, hidden_units=params["hidden_units"], dropout=params.get("dropout", 0.0))
+    model = FCNRegressor(
+        input_dim=input_dim,
+        hidden_units=params["hidden_units"],
+        dropout=params.get("dropout", 0.0),
+    )
     model.to(device)
 
     optimizer = optim.Adam(model.parameters(), lr=params.get("lr", 1e-3))
     loss_fn = torch.nn.MSELoss()
 
-    train_ds = TensorDataset(torch.from_numpy(X_train).float(), torch.from_numpy(y_train).float())
-    val_ds = TensorDataset(torch.from_numpy(X_val).float(), torch.from_numpy(y_val).float())
-    test_ds = TensorDataset(torch.from_numpy(X_test).float(), torch.from_numpy(y_test).float())
+    train_ds = TensorDataset(
+        torch.from_numpy(X_train).float(), torch.from_numpy(y_train).float()
+    )
+    val_ds = TensorDataset(
+        torch.from_numpy(X_val).float(), torch.from_numpy(y_val).float()
+    )
+    test_ds = TensorDataset(
+        torch.from_numpy(X_test).float(), torch.from_numpy(y_test).float()
+    )
 
-    train_loader = DataLoader(train_ds, batch_size=int(params.get("batch_size", 32)), shuffle=True, drop_last=False)
-    val_loader = DataLoader(val_ds, batch_size=max(1, int(params.get("batch_size", 32))), shuffle=False)
-    test_loader = DataLoader(test_ds, batch_size=max(1, int(params.get("batch_size", 32))), shuffle=False)
+    train_loader = DataLoader(
+        train_ds,
+        batch_size=int(params.get("batch_size", 32)),
+        shuffle=True,
+        drop_last=False,
+    )
+    val_loader = DataLoader(
+        val_ds, batch_size=max(1, int(params.get("batch_size", 32))), shuffle=False
+    )
+    test_loader = DataLoader(
+        test_ds, batch_size=max(1, int(params.get("batch_size", 32))), shuffle=False
+    )
 
     best_val_loss = float("inf")
     best_epoch = -1
@@ -102,11 +125,15 @@ def train_model(
             # store CPU copy of state dict
             best_state = {k: v.cpu() for k, v in model.state_dict().items()}
         elif epoch - best_epoch >= patience:
-            print(f"Early stopping at epoch {epoch}, best_epoch={best_epoch}, best_val_loss={best_val_loss:.6f}")
+            print(
+                f"Early stopping at epoch {epoch}, best_epoch={best_epoch}, best_val_loss={best_val_loss:.6f}"
+            )
             break
 
         if epoch % 5 == 0 or epoch == 1:
-            print(f"Epoch {epoch}/{epochs}: train_loss={train_loss:.6f}, val_loss={val_loss:.6f}")
+            print(
+                f"Epoch {epoch}/{epochs}: train_loss={train_loss:.6f}, val_loss={val_loss:.6f}"
+            )
 
     total_time = time.time() - start_time
 
@@ -170,22 +197,27 @@ def train_model(
 if __name__ == "__main__":
     # Local entrypoint for script execution
     # Import data utilities here to avoid circular import at module import time
-    from .data import load_numpy_data, train_val_test_split
     import sys
+
+    from data import load_numpy_data, train_val_test_split
 
     print("Running src.train as script — loading data...")
 
     try:
         X, y = load_numpy_data()
     except FileNotFoundError as exc:
-        print("ERROR: data files not found. Put 'x_data.npy' and 'y_data.npy' into the 'data/' folder.")
+        print(
+            "ERROR: data files not found. Put 'x_data.npy' and 'y_data.npy' into the 'data/' folder."
+        )
         print("Details:", exc)
         sys.exit(1)
 
     # split
     X_train, X_val, X_test, y_train, y_val, y_test = train_val_test_split(X, y)
 
-    print(f"Data shapes: X_train={X_train.shape}, X_val={X_val.shape}, X_test={X_test.shape}")
+    print(
+        f"Data shapes: X_train={X_train.shape}, X_val={X_val.shape}, X_test={X_test.shape}"
+    )
 
     # training parameters
     params = {

@@ -2,15 +2,17 @@
 """Data loading and splitting utilities."""
 
 from pathlib import Path
-from typing import Tuple, Optional
+from typing import Optional, Tuple
 
 import numpy as np
 from sklearn.model_selection import train_test_split
 
-from .constants import DATA_DIR, X_FILENAME, Y_FILENAME, RANDOM_SEED, TEST_SIZE, VAL_SIZE
+from constants import DATA_DIR, RANDOM_SEED, TEST_SIZE, VAL_SIZE, X_FILENAME, Y_FILENAME
 
 
-def load_numpy_data(x_path: Optional[Path] = None, y_path: Optional[Path] = None) -> Tuple[np.ndarray, np.ndarray]:
+def load_numpy_data(
+    x_path: Optional[Path] = None, y_path: Optional[Path] = None
+) -> Tuple[np.ndarray, np.ndarray]:
     """
     Load X and y numpy arrays from disk.
 
@@ -43,7 +45,11 @@ def train_val_test_split(
     Split data into train, val and test sets and return them in order:
     X_train, X_val, X_test, y_train, y_val, y_test
     """
-    X_train_full, X_test, y_train_full, y_test = train_test_split(X, y, test_size=test_size, random_state=seed)
+    X_train_full, X_test, y_train_full, y_test = train_test_split(
+        X, y, test_size=test_size, random_state=seed
+    )
     rel_val = val_size / (1.0 - test_size)
-    X_train, X_val, y_train, y_val = train_test_split(X_train_full, y_train_full, test_size=rel_val, random_state=seed)
+    X_train, X_val, y_train, y_val = train_test_split(
+        X_train_full, y_train_full, test_size=rel_val, random_state=seed
+    )
     return X_train, X_val, X_test, y_train, y_val, y_test

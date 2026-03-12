@@ -1,7 +1,7 @@
 # src/model.py
 """PyTorch model definition for a fully-connected regressor."""
 
-from typing import Sequence, List
+from typing import List, Sequence
 
 import torch
 import torch.nn as nn
@@ -21,7 +21,9 @@ class FCNRegressor(nn.Module):
         Dropout probability between hidden layers.
     """
 
-    def __init__(self, input_dim: int, hidden_units: Sequence[int], dropout: float = 0.0) -> None:
+    def __init__(
+        self, input_dim: int, hidden_units: Sequence[int], dropout: float = 0.0
+    ) -> None:
         super().__init__()
         layers: List[nn.Module] = []
         in_dim = input_dim
